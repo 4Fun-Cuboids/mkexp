@@ -18,19 +18,18 @@ $(SERVER_DIR) $(PLUGINS_DIR):
 $(SERVER_DIR)/eula.txt: | $(SERVER_DIR)
 	echo "eula=true" > $@
 
-$(SERVER_DIR)/server.properties: | $(SERVER_DIR)
-	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\n" > $@
-
 $(PAPER_JAR): | $(SERVER_DIR)
 	curl -fL -o $@ "$$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')"
 
 $(SERVER_PLUGIN): $(BUILT_JAR) | $(PLUGINS_DIR)
 	cp $< $@
 
-$(SERVER_PID): | $(SERVER_DIR)/eula.txt $(SERVER_DIR)/server.properties $(PAPER_JAR) $(SERVER_PLUGIN)
+$(SERVER_PID): $(SERVER_PLUGIN) Makefile | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
+	@pid=$$(cat $@ 2>/dev/null); if [ -n "$$pid" ]; then kill $$pid 2>/dev/null; while kill -0 $$pid 2>/dev/null; do sleep 1; done; fi
+	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\n" > $(SERVER_DIR)/server.properties
 	cd $(SERVER_DIR) && { java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 & echo $$! > server.pid; }
 
-server: $(SERVER_DIR)/eula.txt $(SERVER_DIR)/server.properties $(PAPER_JAR) $(SERVER_PLUGIN) $(SERVER_PID)
+server: $(SERVER_PID)
 
 stop:
 	-kill $$(cat $(SERVER_PID))
