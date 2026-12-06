@@ -10,6 +10,7 @@ SERVER_PID := $(SERVER_DIR)/server.pid
 .PHONY: build server stop clean
 
 build: $(BUILT_JAR)
+	@if [ -f $(SERVER_PID) ]; then $(MAKE) --no-print-directory $(SERVER_PID); fi
 
 $(BUILT_JAR): $(shell find src/main src/test -type f) build.gradle.kts settings.gradle.kts
 	./gradlew build
