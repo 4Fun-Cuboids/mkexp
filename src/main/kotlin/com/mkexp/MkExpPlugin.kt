@@ -128,15 +128,35 @@ class MkExpPlugin : JavaPlugin() {
 
         registrar.register(
             Commands.literal("getxp")
-                .requires { it.sender.hasPermission("mkexp.getxp") }
+                .requires {
+                    val s = it.sender
+                    s.hasPermission("mkexp.getxp") || s.hasPermission("mkexp.getxpmax") ||
+                        s.hasPermission("mkexp.getxpinfo") || s.hasPermission("mkexp.help")
+                }
                 .executes(::handleHelp)
                 .then(
+                    Commands.literal("max")
+                        .requires { it.sender.hasPermission("mkexp.getxpmax") }
+                        .executes(::handleGetXpMax)
+                )
+                .then(
+                    Commands.literal("info")
+                        .requires { it.sender.hasPermission("mkexp.getxpinfo") }
+                        .executes(::handleGetXpInfo)
+                )
+                .then(
+                    Commands.literal("help")
+                        .requires { it.sender.hasPermission("mkexp.help") }
+                        .executes(::handleHelp)
+                )
+                .then(
                     Commands.argument("bottles", IntegerArgumentType.integer(1))
+                        .requires { it.sender.hasPermission("mkexp.getxp") }
                         .suggests(::suggestBottles)
                         .executes(::handleGetXp)
                 )
                 .build(),
-            "Zamień XP na wybraną liczbę butelek z zaklęciami",
+            "Zamień XP na butelki z zaklęciami",
             emptyList()
         )
 
