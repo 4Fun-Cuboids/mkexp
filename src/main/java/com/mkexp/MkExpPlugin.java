@@ -86,32 +86,18 @@ public final class MkExpPlugin extends JavaPlugin {
                 "extractor.start-bottles-per-second",
                 XpExtractorBlock.RampConfig.DEFAULT_START_BPS
         );
-        double maxBps = getConfig().getDouble(
-                "extractor.max-bottles-per-second",
-                XpExtractorBlock.RampConfig.DEFAULT_MAX_BPS
-        );
         if (!Double.isFinite(startBps) || startBps <= 0.0) {
             getLogger().warning("extractor.start-bottles-per-second musi być > 0, ustawiam domyślną wartość.");
             startBps = XpExtractorBlock.RampConfig.DEFAULT_START_BPS;
         }
-        if (!Double.isFinite(maxBps) || maxBps <= 0.0) {
-            getLogger().warning("extractor.max-bottles-per-second musi być > 0, ustawiam domyślną wartość.");
-            maxBps = XpExtractorBlock.RampConfig.DEFAULT_MAX_BPS;
-        }
-        if (startBps > maxBps) {
-            getLogger().warning("extractor.start-bottles-per-second > max-bottles-per-second, zamieniam wartości.");
-            double tmp = startBps;
-            startBps = maxBps;
-            maxBps = tmp;
-        }
 
-        double rampSeconds = getConfig().getDouble(
-                "extractor.ramp-seconds",
-                XpExtractorBlock.RampConfig.DEFAULT_RAMP_SECONDS
+        double acceleration = getConfig().getDouble(
+                "extractor.acceleration",
+                XpExtractorBlock.RampConfig.DEFAULT_ACCELERATION
         );
-        if (!Double.isFinite(rampSeconds) || rampSeconds < 0.0) {
-            getLogger().warning("extractor.ramp-seconds musi być >= 0, ustawiam domyślną wartość.");
-            rampSeconds = XpExtractorBlock.RampConfig.DEFAULT_RAMP_SECONDS;
+        if (!Double.isFinite(acceleration) || acceleration < 0.0) {
+            getLogger().warning("extractor.acceleration musi być >= 0, ustawiam domyślną wartość.");
+            acceleration = XpExtractorBlock.RampConfig.DEFAULT_ACCELERATION;
         }
 
         double exponent = getConfig().getDouble(
@@ -123,7 +109,7 @@ public final class MkExpPlugin extends JavaPlugin {
             exponent = XpExtractorBlock.RampConfig.DEFAULT_EXPONENT;
         }
 
-        this.extractorRampConfig = new XpExtractorBlock.RampConfig(startBps, maxBps, rampSeconds, exponent);
+        this.extractorRampConfig = new XpExtractorBlock.RampConfig(startBps, acceleration, exponent);
     }
 
     private void loadMessages() {

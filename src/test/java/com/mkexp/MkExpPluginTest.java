@@ -64,15 +64,17 @@ class MkExpPluginTest {
     void extractorRampConfigCalculatesNonLinearRates() {
         XpExtractorBlock.RampConfig ramp = XpExtractorBlock.RampConfig.DEFAULT;
         assertEquals(4.0, ramp.rateAt(0.0), 1e-9);
-        assertEquals(19.0, ramp.rateAt(2.5), 1e-9); // ease-in: slower than linear midpoint (34.0)
-        assertEquals(64.0, ramp.rateAt(5.0), 1e-9);
-        assertEquals(64.0, ramp.rateAt(10.0), 1e-9);
+        assertEquals(8.0, ramp.rateAt(1.0), 1e-9);
+        assertEquals(20.0, ramp.rateAt(2.0), 1e-9);
+        assertEquals(104.0, ramp.rateAt(5.0), 1e-9);
+        assertEquals(404.0, ramp.rateAt(10.0), 1e-9);
 
-        XpExtractorBlock.RampConfig linear = new XpExtractorBlock.RampConfig(4.0, 64.0, 5.0, 1.0);
-        assertEquals(34.0, linear.rateAt(2.5), 1e-9);
+        XpExtractorBlock.RampConfig linear = new XpExtractorBlock.RampConfig(4.0, 4.0, 1.0);
+        assertEquals(14.0, linear.rateAt(2.5), 1e-9);
 
-        XpExtractorBlock.RampConfig instant = new XpExtractorBlock.RampConfig(4.0, 64.0, 0.0, 2.0);
-        assertEquals(64.0, instant.rateAt(0.0), 1e-9);
+        XpExtractorBlock.RampConfig constant = new XpExtractorBlock.RampConfig(16.0, 0.0, 2.0);
+        assertEquals(16.0, constant.rateAt(0.0), 1e-9);
+        assertEquals(16.0, constant.rateAt(10.0), 1e-9);
     }
 
     @Test
@@ -82,31 +84,42 @@ class MkExpPluginTest {
 
         int prev = 0;
         int atFiveSeconds = 0;
-        for (int pulse = 1; pulse <= 21; pulse++) {
+        int atEightSeconds = 0;
+        for (int pulse = 1; pulse <= 33; pulse++) {
             int got = session.nextPulseBottles(ramp, XpExtractorBlock.PULSE_SECONDS);
             if (pulse == 1) {
-                assertEquals(1, got); // 4.0/s * 0.25s = 1 bottle on first pulse
+                assertEquals(1, got); // 4.0/s * 0.25s = 1
             }
             assertTrue(got >= prev, "Pulse " + pulse + " should not decrease: " + got + " < " + prev);
             prev = got;
             if (pulse == 21) {
                 atFiveSeconds = got;
             }
+            if (pulse == 33) {
+                atEightSeconds = got;
+            }
         }
-        assertEquals(16, atFiveSeconds); // 64.0/s * 0.25s = 16 bottles per pulse at full ramp
+        assertEquals(26, atFiveSeconds); // rateAt(5.0) = 104/s -> 26 bottles/pulse
+        assertEquals(65, atEightSeconds); // rateAt(8.0) = 260/s -> 65 bottles/pulse
 
-        XpExtractorBlock.RampConfig constant = new XpExtractorBlock.RampConfig(16.0, 16.0, 5.0, 2.0);
+        XpExtractorBlock.RampConfig constant = new XpExtractorBlock.RampConfig(16.0, 0.0, 2.0);
         XpExtractorBlock.CrouchSession constantSession = new XpExtractorBlock.CrouchSession();
         for (int i = 0; i < 8; i++) {
             assertEquals(4, constantSession.nextPulseBottles(constant, XpExtractorBlock.PULSE_SECONDS));
         }
 
-        XpExtractorBlock.RampConfig slow = new XpExtractorBlock.RampConfig(1.0, 1.0, 5.0, 2.0);
+        XpExtractorBlock.RampConfig slow = new XpExtractorBlock.RampConfig(1.0, 0.0, 2.0);
         XpExtractorBlock.CrouchSession slowSession = new XpExtractorBlock.CrouchSession();
         assertEquals(0, slowSession.nextPulseBottles(slow, XpExtractorBlock.PULSE_SECONDS));
         assertEquals(0, slowSession.nextPulseBottles(slow, XpExtractorBlock.PULSE_SECONDS));
         assertEquals(0, slowSession.nextPulseBottles(slow, XpExtractorBlock.PULSE_SECONDS));
         assertEquals(1, slowSession.nextPulseBottles(slow, XpExtractorBlock.PULSE_SECONDS));
+
+        XpExtractorBlock.CrouchSession extremeSession = new XpExtractorBlock.CrouchSession();
+        extremeSession.elapsedSeconds = 1e200;
+        int capped = extremeSession.nextPulseBottles(ramp, XpExtractorBlock.PULSE_SECONDS);
+        assertEquals(Integer.MAX_VALUE, capped);
+        assertEquals(0.0, extremeSession.bottleCarry);
     }
 
     @Test

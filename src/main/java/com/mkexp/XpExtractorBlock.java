@@ -47,34 +47,20 @@ public final class XpExtractorBlock implements Listener {
     public static final long TICK_INTERVAL = 5L; // 4 pulses per second
     public static final double PULSE_SECONDS = TICK_INTERVAL / 20.0;
 
-    public record RampConfig(
-            double startBottlesPerSecond,
-            double maxBottlesPerSecond,
-            double rampSeconds,
-            double exponent
-    ) {
+    public record RampConfig(double startBottlesPerSecond, double acceleration, double exponent) {
         public static final double DEFAULT_START_BPS = 4.0;
-        public static final double DEFAULT_MAX_BPS = 64.0;
-        public static final double DEFAULT_RAMP_SECONDS = 5.0;
+        public static final double DEFAULT_ACCELERATION = 4.0;
         public static final double DEFAULT_EXPONENT = 2.0;
 
         public static final RampConfig DEFAULT = new RampConfig(
                 DEFAULT_START_BPS,
-                DEFAULT_MAX_BPS,
-                DEFAULT_RAMP_SECONDS,
+                DEFAULT_ACCELERATION,
                 DEFAULT_EXPONENT
         );
 
-        public double progressAt(double elapsedSeconds) {
-            if (rampSeconds <= 0.0) {
-                return 1.0;
-            }
-            return Math.min(1.0, Math.max(0.0, elapsedSeconds) / rampSeconds);
-        }
-
         public double rateAt(double elapsedSeconds) {
-            double progress = progressAt(elapsedSeconds);
-            return startBottlesPerSecond + (maxBottlesPerSecond - startBottlesPerSecond) * Math.pow(progress, exponent);
+            double t = Math.max(0.0, elapsedSeconds);
+            return startBottlesPerSecond + acceleration * Math.pow(t, exponent);
         }
     }
 
@@ -86,8 +72,8 @@ public final class XpExtractorBlock implements Listener {
             double rate = config.rateAt(elapsedSeconds);
             elapsedSeconds += pulseSeconds;
             bottleCarry += rate * pulseSeconds;
-            int whole = (int) Math.floor(bottleCarry + 1e-9);
-            bottleCarry = Math.max(0.0, bottleCarry - whole);
+            int whole = bottleCarry >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.floor(bottleCarry + 1e-9);
+            bottleCarry = Double.isFinite(bottleCarry) ? Math.max(0.0, bottleCarry - whole) : 0.0;
             return whole;
         }
     }
@@ -226,7 +212,6 @@ public final class XpExtractorBlock implements Listener {
             }
 
             CrouchSession session = sessions.computeIfAbsent(playerId, ignored -> new CrouchSession());
-            double progress = ramp.progressAt(session.elapsedSeconds);
             double rate = ramp.rateAt(session.elapsedSeconds);
             int desired = session.nextPulseBottles(ramp, PULSE_SECONDS);
             if (desired <= 0) {
@@ -235,29 +220,44 @@ public final class XpExtractorBlock implements Listener {
 
             int target = Math.min(desired, space);
             MkExpPlugin.RollResult result = plugin.extractBottles(player, xp, target);
-            if (result.bottles() <= 0) {
+            int extracted = result.bottles();
+            if (extracted <= 0) {
                 sessions.remove(playerId);
                 continue;
             }
-            if (result.bottles() < desired) {
+            if (extracted < desired) {
                 session.bottleCarry = 0.0;
             }
 
             int remainingXp = MkExpPlugin.currentXp(player);
-            float pitch = 0.85f + 0.95f * (float) progress;
-            int particles = 2 + (int) Math.round(progress * 4.0);
-            player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.35f, pitch);
+            float volume = extracted >= 64 ? 0.45f : (extracted >= 8 ? 0.55f : 0.35f);
+            float pitch = Math.min(1.8f, 0.9f + 0.015f * Math.min(extracted, 60));
+            int particles = Math.min(12, 2 + extracted / 8);
+            player.playSound(player.getLocation(), soundForAmount(extracted), volume, pitch);
             standingOn.getWorld().spawnParticle(
                     Particle.HAPPY_VILLAGER,
                     standingOn.getLocation().add(0.5, 1.05, 0.5),
                     particles, 0.25, 0.05, 0.25, 0
             );
             player.sendActionBar(plugin.renderMessage("extractor-actionbar",
-                    Placeholder.unparsed("bottles", MkExpPlugin.fmt(result.bottles())),
-                    Placeholder.unparsed("bottle_word", plugin.bottleWord(result.bottles())),
+                    Placeholder.unparsed("bottles", MkExpPlugin.fmt(extracted)),
+                    Placeholder.unparsed("bottle_word", plugin.bottleWord(extracted)),
                     Placeholder.unparsed("remaining_xp", MkExpPlugin.fmt(remainingXp)),
                     Placeholder.unparsed("rate", MkExpPlugin.fmt(Math.round(rate)))));
         }
+    }
+
+    private static Sound soundForAmount(int bottles) {
+        if (bottles >= 64) {
+            return Sound.ENTITY_PLAYER_LEVELUP;
+        }
+        if (bottles >= 32) {
+            return Sound.BLOCK_VAULT_EJECT_ITEM;
+        }
+        if (bottles >= 8) {
+            return Sound.BLOCK_AMETHYST_BLOCK_CHIME;
+        }
+        return Sound.ENTITY_EXPERIENCE_ORB_PICKUP;
     }
 
     private static Block getBlockUnderFeet(Player player) {
