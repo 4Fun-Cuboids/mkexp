@@ -44,3 +44,14 @@ tasks.processResources {
 tasks.test {
     useJUnitPlatform()
 }
+
+val devSourceSet = sourceSets.create("dev")
+configurations.named(devSourceSet.compileOnlyConfigurationName) {
+    extendsFrom(configurations.compileOnly.get())
+}
+
+tasks.register<Jar>("devJar") {
+    archiveBaseName.set("DevAutoOp")
+    archiveVersion.set("")
+    from(devSourceSet.output)
+}

@@ -1,0 +1,5 @@
+name: DevAutoOp
+version: '1.0.0'
+main: com.mkexp.dev.DevAutoOpPlugin
+api-version: '26.3'
+description: Dev-only plugin that ops every joining player.
