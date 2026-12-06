@@ -24,8 +24,8 @@ $(PAPER_JAR): | $(SERVER_DIR)
 $(SERVER_PLUGIN): $(BUILT_JAR) | $(PLUGINS_DIR)
 	cp $< $@
 
-$(SERVER_PID): $(SERVER_PLUGIN) Makefile | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
-	@pid=$$(cat $@ 2>/dev/null); if [ -n "$$pid" ]; then kill $$pid 2>/dev/null; while kill -0 $$pid 2>/dev/null; do sleep 1; done; fi
+$(SERVER_PID): $(SERVER_PLUGIN) | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
+	-kill $$(cat $@) && sleep 2
 	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\n" > $(SERVER_DIR)/server.properties
 	cd $(SERVER_DIR) && { java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 & echo $$! > server.pid; }
 
