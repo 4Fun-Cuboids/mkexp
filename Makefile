@@ -25,15 +25,19 @@ $(SERVER_PLUGIN): $(BUILT_JAR) | $(PLUGINS_DIR)
 	cp $< $@
 
 $(SERVER_PID): $(SERVER_PLUGIN) | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
-	-kill $$(cat $@) && sleep 2
+	@$(MAKE) --no-print-directory stop
 	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\n" > $(SERVER_DIR)/server.properties
 	cd $(SERVER_DIR) && { java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 & echo $$! > server.pid; }
 
 server: $(SERVER_PID)
 
 stop:
-	-kill $$(cat $(SERVER_PID))
-	rm -f $(SERVER_PID)
+	@if [ -f $(SERVER_PID) ]; then \
+		pid=$$(cat $(SERVER_PID)); \
+		kill $$pid 2>/dev/null || true; \
+		while kill -0 $$pid 2>/dev/null; do sleep 0.5; done; \
+		rm -f $(SERVER_PID); \
+	fi
 
 clean:
 	./gradlew clean
