@@ -230,7 +230,7 @@ public final class XpExtractorBlock implements Listener {
             }
 
             int remainingXp = MkExpPlugin.currentXp(player);
-            float volume = extracted >= 64 ? 0.45f : (extracted >= 8 ? 0.55f : 0.35f);
+            float volume = extracted >= 64 ? 0.6f : (extracted >= 8 ? 0.8f : 0.5f);
             float pitch = Math.min(1.8f, 0.9f + 0.015f * Math.min(extracted, 60));
             int particles = Math.min(12, 2 + extracted / 8);
             player.playSound(player.getLocation(), soundForAmount(extracted), volume, pitch);
@@ -255,7 +255,7 @@ public final class XpExtractorBlock implements Listener {
             return Sound.BLOCK_VAULT_EJECT_ITEM;
         }
         if (bottles >= 8) {
-            return Sound.BLOCK_AMETHYST_BLOCK_CHIME;
+            return Sound.BLOCK_NOTE_BLOCK_BELL;
         }
         return Sound.ENTITY_EXPERIENCE_ORB_PICKUP;
     }
