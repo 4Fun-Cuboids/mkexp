@@ -1,9 +1,10 @@
 SERVER_DIR := dev-server
 PLUGINS_DIR := $(SERVER_DIR)/plugins
 PAPER_JAR := $(SERVER_DIR)/paper.jar
-BUILT_JAR := build/libs/MkExp-1.0.0.jar
+VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts)
+BUILT_JAR := build/libs/MkExp-$(VERSION).jar
 DEV_OP_JAR := build/libs/DevAutoOp.jar
-SERVER_PLUGIN := $(PLUGINS_DIR)/MkExp-1.0.0.jar
+SERVER_PLUGIN := $(PLUGINS_DIR)/MkExp-$(VERSION).jar
 SERVER_DEV_OP := $(PLUGINS_DIR)/DevAutoOp.jar
 SERVER_PID := $(SERVER_DIR)/server.pid
 
@@ -28,6 +29,7 @@ $(PAPER_JAR): | $(SERVER_DIR)
 	curl -fL -o $@ "$$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')"
 
 $(SERVER_PLUGIN): $(BUILT_JAR) | $(PLUGINS_DIR)
+	rm -f $(PLUGINS_DIR)/MkExp-*.jar
 	cp $< $@
 
 $(SERVER_DEV_OP): $(DEV_OP_JAR) | $(PLUGINS_DIR)

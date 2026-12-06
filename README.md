@@ -36,7 +36,7 @@ Stand and crouch on the placed block to extract XP — speed ramps up non-linear
 Requires Java 25.
 
 ```bash
-make build   # builds build/libs/MkExp-1.0.0.jar
+make build   # builds build/libs/MkExp-1.1.0.jar
 make server  # sets up and starts a local Paper 26.3 dev server
 ```
 
