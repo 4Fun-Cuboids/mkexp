@@ -1,12 +1,15 @@
 package com.mkexp
 
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.configuration.file.YamlConfiguration
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Random
@@ -157,6 +160,23 @@ class MkExpPluginTest {
         val header = render("help-header", "version" to "1.0.0", "xp_per_bottle" to "11")
         assertEquals("XP | MkExp v1.0.0 · 11 XP/butelkę", plain.serialize(header))
 
+        val divider = render("help-divider")
+        assertTrue(plain.serialize(divider).isNotEmpty())
+        fun hasDarkGrayStrikethrough(
+            c: Component,
+            inheritedDarkGray: Boolean = false,
+            inheritedStrike: Boolean = false,
+        ): Boolean {
+            val darkGray = c.color()?.let { it == NamedTextColor.DARK_GRAY } ?: inheritedDarkGray
+            val strike = when (c.decoration(TextDecoration.STRIKETHROUGH)) {
+                TextDecoration.State.TRUE -> true
+                TextDecoration.State.FALSE -> false
+                TextDecoration.State.NOT_SET -> inheritedStrike
+            }
+            return (darkGray && strike) || c.children().any { hasDarkGrayStrikethrough(it, darkGray, strike) }
+        }
+        assertTrue(hasDarkGrayStrikethrough(divider))
+
         val getXp = render("help-getxp")
         assertTrue(plain.serialize(getXp).contains("/getxp <ilość>"))
         assertTrue(hasClickEvent(getXp))
@@ -167,6 +187,12 @@ class MkExpPluginTest {
             assertTrue(hasClickEvent(rendered), "$key should have click event")
             assertTrue(collectHovers(rendered).isNotEmpty(), "$key should have hover event")
         }
+
+        val extractorCmd = render("help-extractor-cmd")
+        val extractorPlain = plain.serialize(extractorCmd)
+        assertTrue(extractorPlain.contains("🔒"))
+        assertTrue(extractorPlain.contains("/getxpextractor"))
+        assertTrue(collectHovers(extractorCmd).joinToString("\n").contains("mkexp.admin"))
 
         val tip = render("help-extractor-tip")
         val tipHoverText = collectHovers(tip).joinToString("\n")
@@ -191,5 +217,29 @@ class MkExpPluginTest {
                 .build()
         )
         assertEquals("XP | MkExp v1.0.0 · 11 XP/butelkę", PlainTextComponentSerializer.plainText().serialize(rendered))
+        assertFalse(userYaml.getString("help-divider").isNullOrEmpty())
+    }
+
+    @Test
+    fun helpCommandKeysFilterAdminCommandsByPermission() {
+        val playerPerms = setOf("mkexp.help", "mkexp.getxp", "mkexp.getxpmax", "mkexp.getxpinfo")
+        val playerKeys = helpCommandKeys { it in playerPerms }
+        assertEquals(listOf("help-getxp", "help-getxpmax", "help-getxpinfo", "help-extractor-tip"), playerKeys)
+        assertFalse("help-extractor-cmd" in playerKeys)
+
+        val adminWithPlayerPerms = playerPerms + "mkexp.admin"
+        assertEquals(
+            listOf("help-getxp", "help-getxpmax", "help-getxpinfo", "help-extractor-cmd", "help-extractor-tip"),
+            helpCommandKeys { it in adminWithPlayerPerms }
+        )
+
+        val adminOnlyPerms = setOf("mkexp.admin")
+        assertEquals(
+            listOf("help-extractor-cmd", "help-extractor-tip"),
+            helpCommandKeys { it in adminOnlyPerms }
+        )
+
+        val helpOnlyPerms = setOf("mkexp.help")
+        assertEquals(emptyList<String>(), helpCommandKeys { it in helpOnlyPerms })
     }
 }

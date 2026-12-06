@@ -413,12 +413,11 @@ class MkExpPlugin : JavaPlugin() {
             "version" to pluginMeta.version,
             "xp_per_bottle" to formatCostRange()
         )
-        if (sender.hasPermission("mkexp.getxp")) sendMessage(sender, "help-getxp")
-        if (sender.hasPermission("mkexp.getxpmax")) sendMessage(sender, "help-getxpmax")
-        if (sender.hasPermission("mkexp.getxpinfo")) sendMessage(sender, "help-getxpinfo")
-        if (sender.hasPermission("mkexp.admin")) sendMessage(sender, "help-extractor-cmd")
-        if (sender.hasPermission("mkexp.getxp") || sender.hasPermission("mkexp.admin")) {
-            sendMessage(sender, "help-extractor-tip")
+        if (!messages.getString("help-divider").isNullOrEmpty()) {
+            sendMessage(sender, "help-divider")
+        }
+        for (key in helpCommandKeys(sender::hasPermission)) {
+            sendMessage(sender, key)
         }
         return Command.SINGLE_SUCCESS
     }
@@ -558,3 +557,11 @@ internal fun fmt(value: Long): String = NumberFormat.getIntegerInstance(NUMBER_L
     .format(value)
     .replace('\u00A0', ' ')
     .replace('\u202F', ' ')
+
+internal fun helpCommandKeys(hasPermission: (String) -> Boolean): List<String> = buildList {
+    if (hasPermission("mkexp.getxp")) add("help-getxp")
+    if (hasPermission("mkexp.getxpmax")) add("help-getxpmax")
+    if (hasPermission("mkexp.getxpinfo")) add("help-getxpinfo")
+    if (hasPermission("mkexp.admin")) add("help-extractor-cmd")
+    if (hasPermission("mkexp.getxp") || hasPermission("mkexp.admin")) add("help-extractor-tip")
+}
