@@ -14,3 +14,4 @@ Write **CRISP** code ([Bitfield Consulting — CRISP code](https://bitfieldconsu
 - **Commits:** Prefix every commit message with `vibe:` (e.g. `vibe: Fix recipe reload`).
 - **Git author:** `Maciej Krzyżanowski <krzmaciek@gmail.com>`.
 - **Messages (`src/main/resources/messages.yml`):** Concise, natural Polish using MiniMessage with a restrained color palette — no bloated multi-line headers, bullet spam, or rainbow formatting.
+- **Minimalistic style:** Keep code, comments, docs, and file count lean. Avoid wall-of-text slop, boilerplate, and unnecessary classes — preserve the minimal flavor of the codebase.
