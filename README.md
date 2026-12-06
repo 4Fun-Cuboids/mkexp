@@ -1,5 +1,7 @@
 # MkExp
 
+> **Vibe warning:** This plugin was vibe-coded. I have not reviewed the code and take no responsibility for any bugs, data loss, or issues caused by running it. Use at your own risk.
+
 PaperMC 26.3 plugin for converting player XP into Bottles o' Enchanting.
 
 ## Commands
@@ -37,3 +39,7 @@ Requires Java 25.
 ```
 
 Output JAR: `build/libs/MkExp-1.0.0.jar`
+
+## License
+
+[Apache 2.0](LICENSE)
