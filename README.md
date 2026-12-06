@@ -1,0 +1,39 @@
+# MkExp
+
+PaperMC 26.3 plugin for converting player XP into Bottles o' Enchanting.
+
+## Commands
+
+| Command | Description | Permission | Default |
+| --- | --- | --- | --- |
+| `/getxp <bottles>` | Convert XP into `<bottles>` experience bottles | `mkexp.getxp` | `true` |
+| `/getxpmax` | Convert as much XP as fits in inventory | `mkexp.getxpmax` | `true` |
+| `/getxpinfo` | Show current XP and possible bottle count | `mkexp.getxpinfo` | `true` |
+| `/getxpextractor [player] [amount]` | Give an XP Extractor block | `mkexp.admin` | `op` |
+
+## XP Extractor
+
+Crafted in a Crafting Table from 4× Stone, 4× Bottle o' Enchanting, and 1× Slimeball (or Slime Block) in the center (either alternating pattern):
+
+```text
+S E S      E S E
+E L E  or  S L S
+S E S      E S E
+```
+
+Stand and crouch on the placed block to convert XP at 16 bottles/s.
+
+## Configuration
+
+- `plugins/MkExp/config.yml` — per-bottle XP cost range (`xp-per-bottle.min` / `max`, default `11`).
+- `plugins/MkExp/messages.yml` — MiniMessage translations (Polish by default).
+
+## Build
+
+Requires Java 25.
+
+```bash
+./gradlew build
+```
+
+Output JAR: `build/libs/MkExp-1.0.0.jar`
