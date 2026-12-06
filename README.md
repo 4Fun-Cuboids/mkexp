@@ -23,11 +23,11 @@ E L E  or  S L S
 S E S      E S E
 ```
 
-Stand and crouch on the placed block to convert XP at 16 bottles/s.
+Stand and crouch on the placed block to extract XP — speed ramps up non-linearly over time.
 
 ## Configuration
 
-- `plugins/MkExp/config.yml` — per-bottle XP cost range (`xp-per-bottle.min` / `max`, default `11`).
+- `plugins/MkExp/config.yml` — per-bottle XP cost range (`xp-per-bottle.min` / `max`, default `11`) and extractor speed ramp (`extractor.start-bottles-per-second`, `max-bottles-per-second`, `ramp-seconds`, `exponent`).
 - `plugins/MkExp/messages.yml` — MiniMessage translations (Polish by default).
 
 ## Build & Dev Server

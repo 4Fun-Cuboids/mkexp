@@ -22,6 +22,7 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.ServerLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.RecipeChoice;
@@ -30,23 +31,72 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Convenience block crafted from 4 Experience Bottles, 4 Stone, and 1 Slimeball/Slime Block in the center.
- * Standing and crouching on the block converts player XP at 16 bottles per second (4 bottles every 5 ticks).
+ * Standing and crouching on the block converts player XP at a configurable non-linear speed that ramps up over time.
  */
 public final class XpExtractorBlock implements Listener {
 
     public static final Material BLOCK_MATERIAL = Material.CHISELED_STONE_BRICKS;
-    public static final long TICK_INTERVAL = 5L; // 4 times per second
-    public static final int BOTTLES_PER_PULSE = 4; // 4 * 4 = 16 bottles/second
+    public static final long TICK_INTERVAL = 5L; // 4 pulses per second
+    public static final double PULSE_SECONDS = TICK_INTERVAL / 20.0;
+
+    public record RampConfig(
+            double startBottlesPerSecond,
+            double maxBottlesPerSecond,
+            double rampSeconds,
+            double exponent
+    ) {
+        public static final double DEFAULT_START_BPS = 4.0;
+        public static final double DEFAULT_MAX_BPS = 64.0;
+        public static final double DEFAULT_RAMP_SECONDS = 5.0;
+        public static final double DEFAULT_EXPONENT = 2.0;
+
+        public static final RampConfig DEFAULT = new RampConfig(
+                DEFAULT_START_BPS,
+                DEFAULT_MAX_BPS,
+                DEFAULT_RAMP_SECONDS,
+                DEFAULT_EXPONENT
+        );
+
+        public double progressAt(double elapsedSeconds) {
+            if (rampSeconds <= 0.0) {
+                return 1.0;
+            }
+            return Math.min(1.0, Math.max(0.0, elapsedSeconds) / rampSeconds);
+        }
+
+        public double rateAt(double elapsedSeconds) {
+            double progress = progressAt(elapsedSeconds);
+            return startBottlesPerSecond + (maxBottlesPerSecond - startBottlesPerSecond) * Math.pow(progress, exponent);
+        }
+    }
+
+    static final class CrouchSession {
+        double elapsedSeconds;
+        double bottleCarry;
+
+        int nextPulseBottles(RampConfig config, double pulseSeconds) {
+            double rate = config.rateAt(elapsedSeconds);
+            elapsedSeconds += pulseSeconds;
+            bottleCarry += rate * pulseSeconds;
+            int whole = (int) Math.floor(bottleCarry + 1e-9);
+            bottleCarry = Math.max(0.0, bottleCarry - whole);
+            return whole;
+        }
+    }
 
     private final MkExpPlugin plugin;
     private final NamespacedKey itemKey;
     private final NamespacedKey chunkBlocksKey;
     private final List<NamespacedKey> recipeKeys;
+    private final Map<UUID, CrouchSession> sessions = new HashMap<>();
 
     public XpExtractorBlock(MkExpPlugin plugin) {
         this.plugin = plugin;
@@ -102,6 +152,11 @@ public final class XpExtractorBlock implements Listener {
     }
 
     @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        sessions.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
     public void onServerLoad(ServerLoadEvent event) {
         for (NamespacedKey key : recipeKeys) {
             if (!plugin.getServer().hasRecipe(key)) {
@@ -142,44 +197,66 @@ public final class XpExtractorBlock implements Listener {
     }
 
     private void tickSneakingPlayers() {
+        RampConfig ramp = plugin.getExtractorRampConfig();
+
         for (Player player : plugin.getServer().getOnlinePlayers()) {
+            UUID playerId = player.getUniqueId();
             if (!player.isSneaking() || !player.hasPermission("mkexp.getxp")) {
+                sessions.remove(playerId);
                 continue;
             }
 
             Block standingOn = getBlockUnderFeet(player);
             if (standingOn == null || standingOn.getType() != BLOCK_MATERIAL || !isExtractorBlock(standingOn)) {
+                sessions.remove(playerId);
                 continue;
             }
 
             int xp = MkExpPlugin.currentXp(player);
             if (xp < plugin.getMinXpPerBottle()) {
+                sessions.remove(playerId);
                 continue;
             }
 
             int space = MkExpPlugin.availableBottleSpace(player);
             if (space <= 0) {
+                sessions.remove(playerId);
                 player.sendActionBar(plugin.renderMessage("extractor-no-space"));
                 continue;
             }
 
-            int target = Math.min(BOTTLES_PER_PULSE, space);
-            MkExpPlugin.RollResult result = plugin.extractBottles(player, xp, target);
-            if (result.bottles() <= 0) {
+            CrouchSession session = sessions.computeIfAbsent(playerId, ignored -> new CrouchSession());
+            double progress = ramp.progressAt(session.elapsedSeconds);
+            double rate = ramp.rateAt(session.elapsedSeconds);
+            int desired = session.nextPulseBottles(ramp, PULSE_SECONDS);
+            if (desired <= 0) {
                 continue;
             }
 
+            int target = Math.min(desired, space);
+            MkExpPlugin.RollResult result = plugin.extractBottles(player, xp, target);
+            if (result.bottles() <= 0) {
+                sessions.remove(playerId);
+                continue;
+            }
+            if (result.bottles() < desired) {
+                session.bottleCarry = 0.0;
+            }
+
             int remainingXp = MkExpPlugin.currentXp(player);
-            player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.35f, 1.35f);
+            float pitch = 0.85f + 0.95f * (float) progress;
+            int particles = 2 + (int) Math.round(progress * 4.0);
+            player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.35f, pitch);
             standingOn.getWorld().spawnParticle(
                     Particle.HAPPY_VILLAGER,
                     standingOn.getLocation().add(0.5, 1.05, 0.5),
-                    3, 0.25, 0.05, 0.25, 0
+                    particles, 0.25, 0.05, 0.25, 0
             );
             player.sendActionBar(plugin.renderMessage("extractor-actionbar",
                     Placeholder.unparsed("bottles", MkExpPlugin.fmt(result.bottles())),
                     Placeholder.unparsed("bottle_word", plugin.bottleWord(result.bottles())),
-                    Placeholder.unparsed("remaining_xp", MkExpPlugin.fmt(remainingXp))));
+                    Placeholder.unparsed("remaining_xp", MkExpPlugin.fmt(remainingXp)),
+                    Placeholder.unparsed("rate", MkExpPlugin.fmt(Math.round(rate)))));
         }
     }
 

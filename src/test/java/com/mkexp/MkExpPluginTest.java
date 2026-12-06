@@ -61,9 +61,56 @@ class MkExpPluginTest {
     }
 
     @Test
-    void extractorRateAndPositionPacking() {
-        assertEquals(16L, (20L / XpExtractorBlock.TICK_INTERVAL) * XpExtractorBlock.BOTTLES_PER_PULSE);
+    void extractorRampConfigCalculatesNonLinearRates() {
+        XpExtractorBlock.RampConfig ramp = XpExtractorBlock.RampConfig.DEFAULT;
+        assertEquals(4.0, ramp.rateAt(0.0), 1e-9);
+        assertEquals(19.0, ramp.rateAt(2.5), 1e-9); // ease-in: slower than linear midpoint (34.0)
+        assertEquals(64.0, ramp.rateAt(5.0), 1e-9);
+        assertEquals(64.0, ramp.rateAt(10.0), 1e-9);
 
+        XpExtractorBlock.RampConfig linear = new XpExtractorBlock.RampConfig(4.0, 64.0, 5.0, 1.0);
+        assertEquals(34.0, linear.rateAt(2.5), 1e-9);
+
+        XpExtractorBlock.RampConfig instant = new XpExtractorBlock.RampConfig(4.0, 64.0, 0.0, 2.0);
+        assertEquals(64.0, instant.rateAt(0.0), 1e-9);
+    }
+
+    @Test
+    void crouchSessionAccumulatesFractionalAndAcceleratingBottles() {
+        XpExtractorBlock.RampConfig ramp = XpExtractorBlock.RampConfig.DEFAULT;
+        XpExtractorBlock.CrouchSession session = new XpExtractorBlock.CrouchSession();
+
+        int prev = 0;
+        int atFiveSeconds = 0;
+        for (int pulse = 1; pulse <= 21; pulse++) {
+            int got = session.nextPulseBottles(ramp, XpExtractorBlock.PULSE_SECONDS);
+            if (pulse == 1) {
+                assertEquals(1, got); // 4.0/s * 0.25s = 1 bottle on first pulse
+            }
+            assertTrue(got >= prev, "Pulse " + pulse + " should not decrease: " + got + " < " + prev);
+            prev = got;
+            if (pulse == 21) {
+                atFiveSeconds = got;
+            }
+        }
+        assertEquals(16, atFiveSeconds); // 64.0/s * 0.25s = 16 bottles per pulse at full ramp
+
+        XpExtractorBlock.RampConfig constant = new XpExtractorBlock.RampConfig(16.0, 16.0, 5.0, 2.0);
+        XpExtractorBlock.CrouchSession constantSession = new XpExtractorBlock.CrouchSession();
+        for (int i = 0; i < 8; i++) {
+            assertEquals(4, constantSession.nextPulseBottles(constant, XpExtractorBlock.PULSE_SECONDS));
+        }
+
+        XpExtractorBlock.RampConfig slow = new XpExtractorBlock.RampConfig(1.0, 1.0, 5.0, 2.0);
+        XpExtractorBlock.CrouchSession slowSession = new XpExtractorBlock.CrouchSession();
+        assertEquals(0, slowSession.nextPulseBottles(slow, XpExtractorBlock.PULSE_SECONDS));
+        assertEquals(0, slowSession.nextPulseBottles(slow, XpExtractorBlock.PULSE_SECONDS));
+        assertEquals(0, slowSession.nextPulseBottles(slow, XpExtractorBlock.PULSE_SECONDS));
+        assertEquals(1, slowSession.nextPulseBottles(slow, XpExtractorBlock.PULSE_SECONDS));
+    }
+
+    @Test
+    void extractorPositionPacking() {
         long a = XpExtractorBlock.packLocalPos(-1, -64, -1);
         long b = XpExtractorBlock.packLocalPos(-1, -63, -1);
         long c = XpExtractorBlock.packLocalPos(0, -64, -1);

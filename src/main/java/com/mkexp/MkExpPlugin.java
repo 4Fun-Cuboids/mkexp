@@ -45,6 +45,7 @@ public final class MkExpPlugin extends JavaPlugin {
 
     private int minXpPerBottle = DEFAULT_XP_PER_BOTTLE;
     private int maxXpPerBottle = DEFAULT_XP_PER_BOTTLE;
+    private XpExtractorBlock.RampConfig extractorRampConfig = XpExtractorBlock.RampConfig.DEFAULT;
     private YamlConfiguration messages;
     private XpExtractorBlock extractorBlock;
 
@@ -80,6 +81,49 @@ public final class MkExpPlugin extends JavaPlugin {
         }
         this.minXpPerBottle = min;
         this.maxXpPerBottle = max;
+
+        double startBps = getConfig().getDouble(
+                "extractor.start-bottles-per-second",
+                XpExtractorBlock.RampConfig.DEFAULT_START_BPS
+        );
+        double maxBps = getConfig().getDouble(
+                "extractor.max-bottles-per-second",
+                XpExtractorBlock.RampConfig.DEFAULT_MAX_BPS
+        );
+        if (!Double.isFinite(startBps) || startBps <= 0.0) {
+            getLogger().warning("extractor.start-bottles-per-second musi być > 0, ustawiam domyślną wartość.");
+            startBps = XpExtractorBlock.RampConfig.DEFAULT_START_BPS;
+        }
+        if (!Double.isFinite(maxBps) || maxBps <= 0.0) {
+            getLogger().warning("extractor.max-bottles-per-second musi być > 0, ustawiam domyślną wartość.");
+            maxBps = XpExtractorBlock.RampConfig.DEFAULT_MAX_BPS;
+        }
+        if (startBps > maxBps) {
+            getLogger().warning("extractor.start-bottles-per-second > max-bottles-per-second, zamieniam wartości.");
+            double tmp = startBps;
+            startBps = maxBps;
+            maxBps = tmp;
+        }
+
+        double rampSeconds = getConfig().getDouble(
+                "extractor.ramp-seconds",
+                XpExtractorBlock.RampConfig.DEFAULT_RAMP_SECONDS
+        );
+        if (!Double.isFinite(rampSeconds) || rampSeconds < 0.0) {
+            getLogger().warning("extractor.ramp-seconds musi być >= 0, ustawiam domyślną wartość.");
+            rampSeconds = XpExtractorBlock.RampConfig.DEFAULT_RAMP_SECONDS;
+        }
+
+        double exponent = getConfig().getDouble(
+                "extractor.exponent",
+                XpExtractorBlock.RampConfig.DEFAULT_EXPONENT
+        );
+        if (!Double.isFinite(exponent) || exponent <= 0.0) {
+            getLogger().warning("extractor.exponent musi być > 0, ustawiam domyślną wartość.");
+            exponent = XpExtractorBlock.RampConfig.DEFAULT_EXPONENT;
+        }
+
+        this.extractorRampConfig = new XpExtractorBlock.RampConfig(startBps, maxBps, rampSeconds, exponent);
     }
 
     private void loadMessages() {
@@ -107,6 +151,10 @@ public final class MkExpPlugin extends JavaPlugin {
 
     public int getMaxXpPerBottle() {
         return maxXpPerBottle;
+    }
+
+    public XpExtractorBlock.RampConfig getExtractorRampConfig() {
+        return extractorRampConfig;
     }
 
     private void registerCommands(Commands registrar) {

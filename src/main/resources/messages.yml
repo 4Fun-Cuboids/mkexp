@@ -24,7 +24,7 @@ info-inventory-full: "<prefix><red>Ekwipunek jest pełny.</red>"
 
 extractor-name: "<green>Ekstraktor XP</green>"
 extractor-lore: "<gray>Kucnij na bloku, aby wypłacać XP</gray>"
-extractor-actionbar: "<green>+<bottles> <bottle_word></green> <dark_gray>|</dark_gray> <gray>Pozostało <white><remaining_xp> XP</white></gray>"
+extractor-actionbar: "<green>+<bottles> <bottle_word></green> <dark_gray>(<rate>/s) |</dark_gray> <gray>Pozostało <white><remaining_xp> XP</white></gray>"
 extractor-no-space: "<red>Brak miejsca w ekwipunku.</red>"
 extractor-given: "<prefix><gray>Otrzymano <green><amount>x Ekstraktor XP</green>.</gray>"
 extractor-given-other: "<prefix><gray>Dano <green><amount>x Ekstraktor XP</green> graczowi <white><player></white>.</gray>"

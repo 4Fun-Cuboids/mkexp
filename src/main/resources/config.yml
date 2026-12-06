@@ -3,3 +3,11 @@
 xp-per-bottle:
   min: 11
   max: 11
+
+# Nieliniowe przyspieszanie Ekstraktora XP podczas ciągłego kucania na bloku.
+# Prędkość (butelki/s): start + (max - start) * (czas / ramp-seconds)^exponent
+extractor:
+  start-bottles-per-second: 4.0
+  max-bottles-per-second: 64.0
+  ramp-seconds: 5.0
+  exponent: 2.0
