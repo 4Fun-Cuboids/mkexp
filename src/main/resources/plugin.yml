@@ -1,0 +1,26 @@
+name: MkExp
+version: '${version}'
+main: com.mkexp.MkExpPlugin
+api-version: '26.3'
+description: Zamiana punktów doświadczenia na butelki z zaklęciami (/getxp, /getxpmax, /getxpinfo).
+
+permissions:
+  mkexp.use:
+    description: Nadaje dostęp do wszystkich komend MkExp.
+    default: true
+    children:
+      mkexp.getxp: true
+      mkexp.getxpmax: true
+      mkexp.getxpinfo: true
+  mkexp.getxp:
+    description: Pozwala zamienić XP na wybraną liczbę butelek za pomocą /getxp <bottles>.
+    default: true
+  mkexp.getxpmax:
+    description: Pozwala zamienić maksymalną możliwą ilość XP na butelki za pomocą /getxpmax.
+    default: true
+  mkexp.getxpinfo:
+    description: Pozwala sprawdzić aktualne XP i możliwą liczbę butelek za pomocą /getxpinfo.
+    default: true
+  mkexp.admin:
+    description: Pozwala przyznać Ekstraktor XP za pomocą /getxpextractor.
+    default: op

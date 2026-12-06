@@ -1,0 +1,5 @@
+# Zakres kosztu XP za 1 butelkę z zaklęciami (min i max włącznie).
+# Ustaw takie same wartości, aby koszt był stały.
+xp-per-bottle:
+  min: 11
+  max: 11

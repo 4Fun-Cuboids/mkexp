@@ -1,0 +1,30 @@
+prefix: "<green>XP</green> <dark_gray>|</dark_gray> "
+
+bottle-forms:
+  one: "butelkę"
+  few: "butelki"
+  many: "butelek"
+
+only-players: "<red>Ta komenda jest tylko dla graczy.</red>"
+
+not-enough-xp: "<prefix><red>Za mało XP. Potrzeba <white><required_xp></white>, masz <white><xp></white> (maks. <white><max_bottles></white>).</red>"
+not-enough-xp-max: "<prefix><red>Za mało XP (brakuje <white><needed_xp></white> do 1 butelki).</red>"
+
+inventory-full: "<prefix><red>Brak miejsca w ekwipunku.</red>"
+not-enough-space: "<prefix><red>Za mało miejsca w ekwipunku (maks. <white><space></white>).</red>"
+
+converted: "<prefix><gray>Otrzymano <green><bottles> <bottle_word></green> <dark_gray>(-<xp_spent> XP)</dark_gray>.</gray>"
+max-stopped-full: "<prefix><yellow>Pełny ekwipunek, zostało XP na jeszcze <white><remaining_bottles></white> <bottle_word>.</yellow>"
+
+info-possible-bottles: "<prefix><gray>Masz <green><xp> XP</green>, możesz wypłacić <green><bottles> <bottle_word></green> <dark_gray>(reszta: <leftover_xp> XP)</dark_gray>.</gray>"
+info-possible-bottles-range: "<prefix><gray>Masz <green><xp> XP</green>, możesz wypłacić <green><bottles> <bottle_word></green> <dark_gray>(<min_xp>-<max_xp> XP/butelkę)</dark_gray>.</gray>"
+info-no-bottles: "<prefix><gray>Masz <green><xp> XP</green>, brakuje <white><needed_xp> XP</white> do 1 butelki.</gray>"
+info-inventory-space: "<prefix><gray>Ekwipunek pomieści teraz <yellow><space> <bottle_word></yellow>.</gray>"
+info-inventory-full: "<prefix><red>Ekwipunek jest pełny.</red>"
+
+extractor-name: "<green>Ekstraktor XP</green>"
+extractor-lore: "<gray>Kucnij na bloku, aby wypłacać XP</gray>"
+extractor-actionbar: "<green>+<bottles> <bottle_word></green> <dark_gray>|</dark_gray> <gray>Pozostało <white><remaining_xp> XP</white></gray>"
+extractor-no-space: "<red>Brak miejsca w ekwipunku.</red>"
+extractor-given: "<prefix><gray>Otrzymano <green><amount>x Ekstraktor XP</green>.</gray>"
+extractor-given-other: "<prefix><gray>Dano <green><amount>x Ekstraktor XP</green> graczowi <white><player></white>.</gray>"
