@@ -8,6 +8,16 @@ Write **CRISP** code ([Bitfield Consulting — CRISP code](https://bitfieldconsu
 - **Simple** — Prefer direct, frugal code over premature abstraction or clever tricks. Some repetition is better than an unnecessary abstraction.
 - **Performant** — Last in priority after correctness and simplicity, but still exercise mechanical sympathy (avoid wasteful allocations, blocking the server main thread, or sloppy data structures).
 
+## Software Design
+
+Follow *A Philosophy of Software Design* (John Ousterhout):
+
+- **Fight complexity** — Optimize for low cognitive load, minimal change amplification, and zero unknown unknowns; design strategically rather than patching tactically.
+- **Deep modules** — Prefer small, simple interfaces backed by substantial functionality; avoid shallow wrappers and pass-through methods.
+- **Pull complexity downward** — Hide implementation details inside modules so callers stay simple.
+- **Define errors out of existence** — Shape APIs and defaults so edge cases work naturally instead of proliferating error branches.
+- **Useful comments only** — Comment intent, invariants, and non-obvious why; never restate what the code already says.
+
 ## Repo Conventions
 
 - **Platform:** PaperMC 26.3, Java 25, Gradle Kotlin DSL (`./gradlew build`).
