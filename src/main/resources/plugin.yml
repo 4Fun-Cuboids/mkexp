@@ -3,6 +3,8 @@ version: '${version}'
 main: com.mkexp.MkExpPlugin
 api-version: '26.3'
 description: Zamiana punktów doświadczenia na butelki z zaklęciami (/getxp, /getxpmax, /getxpinfo).
+libraries:
+  - org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}
 
 permissions:
   mkexp.use:

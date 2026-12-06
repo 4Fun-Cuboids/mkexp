@@ -1,5 +1,5 @@
 plugins {
-    java
+    kotlin("jvm") version "2.5.0"
 }
 
 group = "com.mkexp"
@@ -21,19 +21,15 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(25))
-    }
+kotlin {
+    jvmToolchain(25)
 }
 
-tasks.withType<JavaCompile>().configureEach {
-    options.encoding = "UTF-8"
-    options.release.set(25)
-}
-
-tasks.processResources {
-    val props = mapOf("version" to version)
+tasks.withType<ProcessResources>().configureEach {
+    val props = mapOf(
+        "version" to project.version.toString(),
+        "kotlinVersion" to kotlin.coreLibrariesVersion,
+    )
     inputs.properties(props)
     filteringCharset = "UTF-8"
     filesMatching("plugin.yml") {
@@ -48,6 +44,7 @@ tasks.test {
 val devSourceSet = sourceSets.create("dev")
 configurations.named(devSourceSet.compileOnlyConfigurationName) {
     extendsFrom(configurations.compileOnly.get())
+    extendsFrom(configurations.implementation.get())
 }
 
 tasks.register<Jar>("devJar") {

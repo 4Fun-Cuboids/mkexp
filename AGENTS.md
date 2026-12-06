@@ -4,7 +4,7 @@ Write **CRISP** code ([Bitfield Consulting — CRISP code](https://bitfieldconsu
 
 - **Correct** — Above everything else, the code must actually work and handle edge cases properly. Never sacrifice correctness for brevity or skip verifying tests and runtime behavior.
 - **Readable** — Remove everything that makes code hard to understand. Clear names, logical flow, no cramped one-liners or unnecessary helper indirection.
-- **Idiomatic** — Follow the conventions of the language and tools (PaperMC 26.3 APIs, standard Java, Gradle Kotlin DSL, native Make file/order-only targets) to minimize cognitive friction.
+- **Idiomatic** — Follow the conventions of the language and tools (PaperMC 26.3 APIs, idiomatic Kotlin, Gradle Kotlin DSL, native Make file/order-only targets) to minimize cognitive friction.
 - **Simple** — Prefer direct, frugal code over premature abstraction or clever tricks. Some repetition is better than an unnecessary abstraction.
 - **Performant** — Last in priority after correctness and simplicity, but still exercise mechanical sympathy (avoid wasteful allocations, blocking the server main thread, or sloppy data structures).
 
@@ -20,7 +20,7 @@ Follow *A Philosophy of Software Design* (John Ousterhout):
 
 ## Repo Conventions
 
-- **Platform:** PaperMC 26.3, Java 25, Gradle Kotlin DSL (`./gradlew build`).
+- **Platform:** PaperMC 26.3, Kotlin 2.5 (JVM 25), Gradle Kotlin DSL (`./gradlew build`).
 - **Commits:** Prefix every commit message with `vibe:` (e.g. `vibe: Fix recipe reload`).
 - **Git author:** `Maciej Krzyżanowski <krzmaciek@gmail.com>`.
 - **Messages (`src/main/resources/messages.yml`):** Concise, natural Polish using MiniMessage with a restrained color palette — no bloated multi-line headers, bullet spam, or rainbow formatting.
