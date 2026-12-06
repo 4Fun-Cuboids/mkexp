@@ -443,8 +443,8 @@ class MkExpPlugin : JavaPlugin() {
         if (minXpPerBottle == maxXpPerBottle) fmt(minXpPerBottle) else "${fmt(minXpPerBottle)}-${fmt(maxXpPerBottle)}"
 
     internal fun renderMessage(key: String, vararg placeholders: Pair<String, String>): Component {
-        val template = messages.getString(key, key) ?: key
-        val prefix = messages.getString("prefix", "") ?: ""
+        val template = messages.getString(key) ?: key
+        val prefix = messages.getString("prefix") ?: ""
         val resolvers = TagResolver.builder().resolver(Placeholder.parsed("prefix", prefix))
         for ((name, value) in placeholders) {
             resolvers.resolver(Placeholder.unparsed(name, value))
@@ -458,9 +458,9 @@ class MkExpPlugin : JavaPlugin() {
 
     internal fun bottleWord(count: Int): String = polishPlural(
         count,
-        messages.getString("bottle-forms.one", "butelkę") ?: "butelkę",
-        messages.getString("bottle-forms.few", "butelki") ?: "butelki",
-        messages.getString("bottle-forms.many", "butelek") ?: "butelek"
+        messages.getString("bottle-forms.one") ?: "butelkę",
+        messages.getString("bottle-forms.few") ?: "butelki",
+        messages.getString("bottle-forms.many") ?: "butelek"
     )
 
     private fun requirePlayer(sender: CommandSender): Player? =

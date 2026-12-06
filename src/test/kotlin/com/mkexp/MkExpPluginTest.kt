@@ -173,4 +173,23 @@ class MkExpPluginTest {
         assertTrue(tipHoverText.contains("Stół rzemieślniczy:"))
         assertTrue(tipHoverText.contains("Szlam"))
     }
+
+    @Test
+    fun missingKeysInUserMessagesFallBackToDefaults() {
+        val stream = checkNotNull(javaClass.classLoader.getResourceAsStream("messages.yml"))
+        val bundled = stream.bufferedReader(Charsets.UTF_8).use { YamlConfiguration.loadConfiguration(it) }
+        val userYaml = YamlConfiguration().apply { setDefaults(bundled) }
+
+        val template = userYaml.getString("help-header") ?: "help-header"
+        val prefix = userYaml.getString("prefix") ?: ""
+        val rendered = MiniMessage.miniMessage().deserialize(
+            template,
+            TagResolver.builder()
+                .resolver(Placeholder.parsed("prefix", prefix))
+                .resolver(Placeholder.unparsed("version", "1.0.0"))
+                .resolver(Placeholder.unparsed("xp_per_bottle", "11"))
+                .build()
+        )
+        assertEquals("XP | MkExp v1.0.0 · 11 XP/butelkę", PlainTextComponentSerializer.plainText().serialize(rendered))
+    }
 }
