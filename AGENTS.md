@@ -1,12 +1,12 @@
 # Agent Guidelines
 
-Follow the **CRISP** principles for all code, build scripts, and config in this repository:
+Write **CRISP** code ([Bitfield Consulting — CRISP code](https://bitfieldconsulting.com/posts/crisp-code)):
 
-- **Correct** — Handle real runtime behavior and edge cases properly. Never trade correctness for fewer lines or silently ignore failures that leave broken state.
-- **Readable** — Write clear, straightforward code that reads naturally top-to-bottom. Avoid cramped one-liners, cryptic shell tricks, and unnecessary indirection.
-- **Idiomatic** — Use native mechanisms of each tool (PaperMC 26.3 APIs, Gradle Kotlin DSL, Make file/order-only targets) instead of fighting them with workarounds.
-- **Simple** — Keep the project lean: minimal files, minimal dependencies, minimal moving parts. Only add complexity when correctness requires it.
-- **Proven** — Verify changes by building and running them against the real target runtime (Java 25, PaperMC 26.3, live `make` targets), not by guessing.
+- **Correct** — Above everything else, the code must actually work and handle edge cases properly. Never sacrifice correctness for brevity or skip verifying tests and runtime behavior.
+- **Readable** — Remove everything that makes code hard to understand. Clear names, logical flow, no cramped one-liners or unnecessary helper indirection.
+- **Idiomatic** — Follow the conventions of the language and tools (PaperMC 26.3 APIs, standard Java, Gradle Kotlin DSL, native Make file/order-only targets) to minimize cognitive friction.
+- **Simple** — Prefer direct, frugal code over premature abstraction or clever tricks. Some repetition is better than an unnecessary abstraction.
+- **Performant** — Last in priority after correctness and simplicity, but still exercise mechanical sympathy (avoid wasteful allocations, blocking the server main thread, or sloppy data structures).
 
 ## Repo Conventions
 
