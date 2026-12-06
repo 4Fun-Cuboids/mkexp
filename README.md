@@ -30,15 +30,14 @@ Stand and crouch on the placed block to convert XP at 16 bottles/s.
 - `plugins/MkExp/config.yml` — per-bottle XP cost range (`xp-per-bottle.min` / `max`, default `11`).
 - `plugins/MkExp/messages.yml` — MiniMessage translations (Polish by default).
 
-## Build
+## Build & Dev Server
 
 Requires Java 25.
 
 ```bash
-./gradlew build
+make build   # builds build/libs/MkExp-1.0.0.jar
+make server  # sets up and starts a local Paper 26.3 dev server
 ```
-
-Output JAR: `build/libs/MkExp-1.0.0.jar`
 
 ## License
 
