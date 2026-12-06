@@ -23,7 +23,7 @@ E L E  or  S L S
 S E S      E S E
 ```
 
-Stand and crouch on the placed block to extract XP — speed ramps up non-linearly over time.
+Stand and crouch on the placed block to extract XP — speed ramps up non-linearly over time. Place a Hopper below pointing into a Chest (or other storage container) to route bottles there instead of your inventory.
 
 ## Configuration
 

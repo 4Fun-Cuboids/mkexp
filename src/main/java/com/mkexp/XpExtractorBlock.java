@@ -10,7 +10,16 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Chest;
+import org.bukkit.block.Container;
+import org.bukkit.block.Dispenser;
+import org.bukkit.block.Dropper;
+import org.bukkit.block.Hopper;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -24,6 +33,7 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.ServerLoadEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.ShapedRecipe;
@@ -32,9 +42,11 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -204,10 +216,12 @@ public final class XpExtractorBlock implements Listener {
                 continue;
             }
 
-            int space = MkExpPlugin.availableBottleSpace(player);
+            Inventory hopperOutput = resolveHopperOutput(standingOn);
+            Inventory destination = hopperOutput != null ? hopperOutput : player.getInventory();
+            int space = MkExpPlugin.availableBottleSpace(destination);
             if (space <= 0) {
                 sessions.remove(playerId);
-                player.sendActionBar(plugin.renderMessage("extractor-no-space"));
+                player.sendActionBar(plugin.renderMessage(hopperOutput != null ? "extractor-container-full" : "extractor-no-space"));
                 continue;
             }
 
@@ -219,7 +233,7 @@ public final class XpExtractorBlock implements Listener {
             }
 
             int target = Math.min(desired, space);
-            MkExpPlugin.RollResult result = plugin.extractBottles(player, xp, target);
+            MkExpPlugin.RollResult result = plugin.extractBottles(player, destination, xp, target);
             int extracted = result.bottles();
             if (extracted <= 0) {
                 sessions.remove(playerId);
@@ -245,6 +259,45 @@ public final class XpExtractorBlock implements Listener {
                     Placeholder.unparsed("remaining_xp", MkExpPlugin.fmt(remainingXp)),
                     Placeholder.unparsed("rate", MkExpPlugin.fmt(Math.round(rate)))));
         }
+    }
+
+    static Inventory resolveHopperOutput(Block extractorBlock) {
+        Block current = extractorBlock.getRelative(BlockFace.DOWN);
+        if (current.getType() != Material.HOPPER) {
+            return null;
+        }
+
+        Set<Block> visited = new HashSet<>();
+        Block lastHopper = null;
+        for (int hop = 0; hop < 16; hop++) {
+            if (!current.getChunk().isLoaded() || current.getType() != Material.HOPPER || !visited.add(current)) {
+                break;
+            }
+            org.bukkit.block.data.type.Hopper hopperData = (org.bukkit.block.data.type.Hopper) current.getBlockData();
+            if (!hopperData.isEnabled()) {
+                break;
+            }
+            lastHopper = current;
+            Block next = current.getRelative(hopperData.getFacing());
+            if (!next.getChunk().isLoaded()) {
+                break;
+            }
+            if (next.getType() == Material.HOPPER) {
+                current = next;
+                continue;
+            }
+            BlockState state = next.getState(false);
+            if (state instanceof Chest || state instanceof Barrel || state instanceof ShulkerBox
+                    || state instanceof Dropper || state instanceof Dispenser) {
+                return ((Container) state).getInventory();
+            }
+            break;
+        }
+
+        if (lastHopper != null && lastHopper.getState(false) instanceof Hopper hopper) {
+            return hopper.getInventory();
+        }
+        return null;
     }
 
     private static Sound soundForAmount(int bottles) {

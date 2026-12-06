@@ -19,6 +19,7 @@ import org.bukkit.Sound;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -414,6 +415,10 @@ public final class MkExpPlugin extends JavaPlugin {
     }
 
     RollResult extractBottles(Player player, int currentXp, int maxBottles) {
+        return extractBottles(player, player.getInventory(), currentXp, maxBottles);
+    }
+
+    RollResult extractBottles(Player player, Inventory destination, int currentXp, int maxBottles) {
         RollResult result = rollExtraction(currentXp, maxBottles, minXpPerBottle, maxXpPerBottle, ThreadLocalRandom.current());
         if (result.bottles() <= 0) {
             return result;
@@ -421,11 +426,11 @@ public final class MkExpPlugin extends JavaPlugin {
 
         player.setExperienceLevelAndProgress(Math.max(0, currentXp - result.xpSpent()));
 
-        int maxStack = Material.EXPERIENCE_BOTTLE.getMaxStackSize();
+        int maxStack = Math.min(Material.EXPERIENCE_BOTTLE.getMaxStackSize(), destination.getMaxStackSize());
         int remaining = result.bottles();
         while (remaining > 0) {
             int stackSize = Math.min(remaining, maxStack);
-            var overflow = player.getInventory().addItem(ItemStack.of(Material.EXPERIENCE_BOTTLE, stackSize));
+            var overflow = destination.addItem(ItemStack.of(Material.EXPERIENCE_BOTTLE, stackSize));
             for (ItemStack dropped : overflow.values()) {
                 player.getWorld().dropItemNaturally(player.getLocation(), dropped);
             }
@@ -474,11 +479,15 @@ public final class MkExpPlugin extends JavaPlugin {
     }
 
     static int availableBottleSpace(Player player) {
+        return availableBottleSpace(player.getInventory());
+    }
+
+    static int availableBottleSpace(Inventory inventory) {
         ItemStack plainBottle = ItemStack.of(Material.EXPERIENCE_BOTTLE);
-        int maxStack = Material.EXPERIENCE_BOTTLE.getMaxStackSize();
+        int maxStack = Math.min(Material.EXPERIENCE_BOTTLE.getMaxStackSize(), inventory.getMaxStackSize());
         int space = 0;
 
-        for (ItemStack slot : player.getInventory().getStorageContents()) {
+        for (ItemStack slot : inventory.getStorageContents()) {
             if (slot == null || slot.isEmpty()) {
                 space += maxStack;
             } else if (slot.isSimilar(plainBottle)) {
