@@ -13,6 +13,7 @@ PaperMC 26.3 plugin for converting player XP into Bottles o' Enchanting.
 | `/getxp max` (`/getxpmax`) | Convert as much XP as fits in inventory | `mkexp.getxpmax` | `true` |
 | `/getxp info` (`/getxpinfo`) | Show current XP and possible bottle count | `mkexp.getxpinfo` | `true` |
 | `/getxpextractor [player] [amount]` | Give an XP Extractor block | `mkexp.admin` | `op` |
+| `/getxpjacuzzi [player] [amount]` | Give an XP Jacuzzi block | `mkexp.admin` | `op` |
 
 ## XP Extractor
 
@@ -26,9 +27,21 @@ S E S      E S E
 
 Stand and crouch on the placed block to extract XP — speed ramps up non-linearly over time. Place a Hopper below pointing into a Chest (or other storage container) to route bottles there instead of your inventory.
 
+## XP Jacuzzi
+
+Crafted with the same alternating pattern using 4× Glass Bottles (`B`) instead of Experience Bottles:
+
+```text
+S B S      B S B
+B L B  or  S L S
+S B S      B S B
+```
+
+Place water on top of the block, point a Hopper (supplied with Bottles o' Enchanting from itself or an upstream chest/hopper chain) into the side of the block, then crouch in the water above it to restore XP with bubble and green particle effects.
+
 ## Configuration
 
-- `plugins/MkExp/config.yml` — per-bottle XP cost range (`xp-per-bottle.min` / `max`, default `11`) and extractor speed ramp (`extractor.start-bottles-per-second`, `acceleration`, `exponent`).
+- `plugins/MkExp/config.yml` — per-bottle XP cost range (`xp-per-bottle.min` / `max`, default `11`) and `extractor` / `jacuzzi` speed ramps (`start-bottles-per-second`, `acceleration`, `exponent`).
 - `plugins/MkExp/messages.yml` — MiniMessage translations (Polish by default).
 
 ## Build & Dev Server

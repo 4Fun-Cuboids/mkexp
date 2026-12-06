@@ -182,7 +182,7 @@ class MkExpPluginTest {
         assertTrue(hasClickEvent(getXp))
         assertTrue(collectHovers(getXp).isNotEmpty())
 
-        for (key in listOf("help-getxpmax", "help-getxpinfo", "help-extractor-cmd")) {
+        for (key in listOf("help-getxpmax", "help-getxpinfo", "help-extractor-cmd", "help-jacuzzi-cmd")) {
             val rendered = render(key)
             assertTrue(hasClickEvent(rendered), "$key should have click event")
             assertTrue(collectHovers(rendered).isNotEmpty(), "$key should have hover event")
@@ -194,10 +194,37 @@ class MkExpPluginTest {
         assertTrue(extractorPlain.contains("/getxpextractor"))
         assertTrue(collectHovers(extractorCmd).joinToString("\n").contains("mkexp.admin"))
 
+        val jacuzziCmd = render("help-jacuzzi-cmd")
+        val jacuzziPlain = plain.serialize(jacuzziCmd)
+        assertTrue(jacuzziPlain.contains("🔒"))
+        assertTrue(jacuzziPlain.contains("/getxpjacuzzi"))
+        assertTrue(collectHovers(jacuzziCmd).joinToString("\n").contains("mkexp.admin"))
+
         val tip = render("help-extractor-tip")
         val tipHoverText = collectHovers(tip).joinToString("\n")
         assertTrue(tipHoverText.contains("Stół rzemieślniczy:"))
         assertTrue(tipHoverText.contains("Szlam"))
+
+        val jacuzziTip = render("help-jacuzzi-tip")
+        val jacuzziTipHover = collectHovers(jacuzziTip).joinToString("\n")
+        assertTrue(jacuzziTipHover.contains("Stół rzemieślniczy:"))
+        assertTrue(jacuzziTipHover.contains("Pusta butelka"))
+
+        val jacuzziActionbar = render("jacuzzi-actionbar", "xp" to "44", "rate" to "8", "total_xp" to "1 000")
+        assertEquals("+44 XP (8/s) | Masz 1 000 XP", plain.serialize(jacuzziActionbar))
+    }
+
+    @Test
+    fun rollAbsorptionRespectsFixedAndRangeCosts() {
+        val rng = Random(42L)
+        assertEquals(110L, rollAbsorption(10, 11, 11, rng))
+
+        val ranged = rollAbsorption(20, 7, 11, rng)
+        assertTrue(ranged in (20L * 7)..(20L * 11))
+
+        assertEquals(0L, rollAbsorption(0, 7, 11, rng))
+        assertEquals(0L, rollAbsorption(-3, 7, 11, rng))
+        assertEquals(Int.MAX_VALUE.toLong() * 11L, rollAbsorption(Int.MAX_VALUE, 11, 11, rng))
     }
 
     @Test
@@ -218,24 +245,35 @@ class MkExpPluginTest {
         )
         assertEquals("XP | MkExp v1.0.0 · 11 XP/butelkę", PlainTextComponentSerializer.plainText().serialize(rendered))
         assertFalse(userYaml.getString("help-divider").isNullOrEmpty())
+        assertFalse(userYaml.getString("jacuzzi-name").isNullOrEmpty())
+        assertFalse(userYaml.getString("help-jacuzzi-cmd").isNullOrEmpty())
+        assertFalse(userYaml.getString("help-jacuzzi-tip").isNullOrEmpty())
     }
 
     @Test
     fun helpCommandKeysFilterAdminCommandsByPermission() {
         val playerPerms = setOf("mkexp.help", "mkexp.getxp", "mkexp.getxpmax", "mkexp.getxpinfo")
         val playerKeys = helpCommandKeys { it in playerPerms }
-        assertEquals(listOf("help-getxp", "help-getxpmax", "help-getxpinfo", "help-extractor-tip"), playerKeys)
+        assertEquals(
+            listOf("help-getxp", "help-getxpmax", "help-getxpinfo", "help-extractor-tip", "help-jacuzzi-tip"),
+            playerKeys
+        )
         assertFalse("help-extractor-cmd" in playerKeys)
+        assertFalse("help-jacuzzi-cmd" in playerKeys)
 
         val adminWithPlayerPerms = playerPerms + "mkexp.admin"
         assertEquals(
-            listOf("help-getxp", "help-getxpmax", "help-getxpinfo", "help-extractor-cmd", "help-extractor-tip"),
+            listOf(
+                "help-getxp", "help-getxpmax", "help-getxpinfo",
+                "help-extractor-cmd", "help-jacuzzi-cmd",
+                "help-extractor-tip", "help-jacuzzi-tip"
+            ),
             helpCommandKeys { it in adminWithPlayerPerms }
         )
 
         val adminOnlyPerms = setOf("mkexp.admin")
         assertEquals(
-            listOf("help-extractor-cmd", "help-extractor-tip"),
+            listOf("help-extractor-cmd", "help-jacuzzi-cmd", "help-extractor-tip", "help-jacuzzi-tip"),
             helpCommandKeys { it in adminOnlyPerms }
         )
 

@@ -10,3 +10,10 @@ extractor:
   start-bottles-per-second: 4.0
   acceleration: 4.0
   exponent: 2.0
+
+# Nieliniowe przyspieszanie Expowego Jacuzzi podczas kucania w wodzie (bez limitu maks.).
+# Prędkość (butelki/s): start + acceleration * czas^exponent
+jacuzzi:
+  start-bottles-per-second: 4.0
+  acceleration: 4.0
+  exponent: 2.0

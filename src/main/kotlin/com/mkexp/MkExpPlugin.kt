@@ -44,14 +44,18 @@ class MkExpPlugin : JavaPlugin() {
         private set
     var extractorRampConfig = RampConfig.DEFAULT
         private set
+    var jacuzziRampConfig = RampConfig.DEFAULT
+        private set
 
     private lateinit var messages: YamlConfiguration
     private lateinit var extractorBlock: XpExtractorBlock
+    private lateinit var jacuzziBlock: XpJacuzziBlock
 
     override fun onEnable() {
         loadSettings()
         loadMessages()
         extractorBlock = XpExtractorBlock(this).apply { register() }
+        jacuzziBlock = XpJacuzziBlock(this).apply { register() }
         lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
             registerCommands(event.registrar())
         }
@@ -77,25 +81,30 @@ class MkExpPlugin : JavaPlugin() {
         minXpPerBottle = min
         maxXpPerBottle = max
 
-        var startBps = config.getDouble("extractor.start-bottles-per-second", RampConfig.DEFAULT_START_BPS)
+        extractorRampConfig = loadRampConfig("extractor")
+        jacuzziRampConfig = loadRampConfig("jacuzzi")
+    }
+
+    private fun loadRampConfig(section: String): RampConfig {
+        var startBps = config.getDouble("$section.start-bottles-per-second", RampConfig.DEFAULT_START_BPS)
         if (!startBps.isFinite() || startBps <= 0.0) {
-            logger.warning("extractor.start-bottles-per-second musi być > 0, ustawiam domyślną wartość.")
+            logger.warning("$section.start-bottles-per-second musi być > 0, ustawiam domyślną wartość.")
             startBps = RampConfig.DEFAULT_START_BPS
         }
 
-        var acceleration = config.getDouble("extractor.acceleration", RampConfig.DEFAULT_ACCELERATION)
+        var acceleration = config.getDouble("$section.acceleration", RampConfig.DEFAULT_ACCELERATION)
         if (!acceleration.isFinite() || acceleration < 0.0) {
-            logger.warning("extractor.acceleration musi być >= 0, ustawiam domyślną wartość.")
+            logger.warning("$section.acceleration musi być >= 0, ustawiam domyślną wartość.")
             acceleration = RampConfig.DEFAULT_ACCELERATION
         }
 
-        var exponent = config.getDouble("extractor.exponent", RampConfig.DEFAULT_EXPONENT)
+        var exponent = config.getDouble("$section.exponent", RampConfig.DEFAULT_EXPONENT)
         if (!exponent.isFinite() || exponent <= 0.0) {
-            logger.warning("extractor.exponent musi być > 0, ustawiam domyślną wartość.")
+            logger.warning("$section.exponent musi być > 0, ustawiam domyślną wartość.")
             exponent = RampConfig.DEFAULT_EXPONENT
         }
 
-        extractorRampConfig = RampConfig(startBps, acceleration, exponent)
+        return RampConfig(startBps, acceleration, exponent)
     }
 
     private fun loadMessages() {
@@ -178,11 +187,25 @@ class MkExpPlugin : JavaPlugin() {
             emptyList()
         )
 
+        registerGiveBlockCommand(registrar, "getxpextractor", "Daj sobie lub graczowi Ekstraktor XP") { sender, target, amount ->
+            giveCustomBlock(sender, target, amount, extractorBlock.createItem(), "extractor-given", "extractor-given-other")
+        }
+        registerGiveBlockCommand(registrar, "getxpjacuzzi", "Daj sobie lub graczowi Expowe Jacuzzi") { sender, target, amount ->
+            giveCustomBlock(sender, target, amount, jacuzziBlock.createItem(), "jacuzzi-given", "jacuzzi-given-other")
+        }
+    }
+
+    private fun registerGiveBlockCommand(
+        registrar: Commands,
+        literal: String,
+        description: String,
+        give: (CommandSender, Player, Int) -> Unit,
+    ) {
         registrar.register(
-            Commands.literal("getxpextractor")
+            Commands.literal(literal)
                 .requires { it.sender.hasPermission("mkexp.admin") }
                 .executes { ctx ->
-                    requirePlayer(ctx.source.sender)?.let { giveExtractor(ctx.source.sender, it, 1) }
+                    requirePlayer(ctx.source.sender)?.let { give(ctx.source.sender, it, 1) }
                     Command.SINGLE_SUCCESS
                 }
                 .then(
@@ -190,7 +213,7 @@ class MkExpPlugin : JavaPlugin() {
                         .executes { ctx ->
                             val target = ctx.getArgument("player", PlayerSelectorArgumentResolver::class.java)
                                 .resolve(ctx.source).first()
-                            giveExtractor(ctx.source.sender, target, 1)
+                            give(ctx.source.sender, target, 1)
                             Command.SINGLE_SUCCESS
                         }
                         .then(
@@ -199,26 +222,33 @@ class MkExpPlugin : JavaPlugin() {
                                     val target = ctx.getArgument("player", PlayerSelectorArgumentResolver::class.java)
                                         .resolve(ctx.source).first()
                                     val amount = IntegerArgumentType.getInteger(ctx, "amount")
-                                    giveExtractor(ctx.source.sender, target, amount)
+                                    give(ctx.source.sender, target, amount)
                                     Command.SINGLE_SUCCESS
                                 }
                         )
                 )
                 .build(),
-            "Daj sobie lub graczowi Ekstraktor XP",
+            description,
             emptyList()
         )
     }
 
-    private fun giveExtractor(sender: CommandSender, target: Player, amount: Int) {
-        val item = extractorBlock.createExtractorItem().apply { this.amount = amount }
+    private fun giveCustomBlock(
+        sender: CommandSender,
+        target: Player,
+        amount: Int,
+        baseItem: ItemStack,
+        selfKey: String,
+        otherKey: String,
+    ) {
+        val item = baseItem.apply { this.amount = amount }
         target.inventory.addItem(item).values.forEach { dropped ->
             target.world.dropItemNaturally(target.location, dropped)
         }
 
-        sendMessage(target, "extractor-given", "amount" to fmt(amount))
+        sendMessage(target, selfKey, "amount" to fmt(amount))
         if (sender != target) {
-            sendMessage(sender, "extractor-given-other", "amount" to fmt(amount), "player" to target.name)
+            sendMessage(sender, otherKey, "amount" to fmt(amount), "player" to target.name)
         }
     }
 
@@ -562,6 +592,12 @@ internal fun helpCommandKeys(hasPermission: (String) -> Boolean): List<String> =
     if (hasPermission("mkexp.getxp")) add("help-getxp")
     if (hasPermission("mkexp.getxpmax")) add("help-getxpmax")
     if (hasPermission("mkexp.getxpinfo")) add("help-getxpinfo")
-    if (hasPermission("mkexp.admin")) add("help-extractor-cmd")
-    if (hasPermission("mkexp.getxp") || hasPermission("mkexp.admin")) add("help-extractor-tip")
+    if (hasPermission("mkexp.admin")) {
+        add("help-extractor-cmd")
+        add("help-jacuzzi-cmd")
+    }
+    if (hasPermission("mkexp.getxp") || hasPermission("mkexp.admin")) {
+        add("help-extractor-tip")
+        add("help-jacuzzi-tip")
+    }
 }

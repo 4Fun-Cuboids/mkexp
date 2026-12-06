@@ -28,5 +28,5 @@ permissions:
     description: Pozwala sprawdzić aktualne XP i możliwą liczbę butelek za pomocą /getxpinfo.
     default: true
   mkexp.admin:
-    description: Pozwala przyznać Ekstraktor XP za pomocą /getxpextractor.
+    description: Pozwala przyznać Ekstraktor XP lub Expowe Jacuzzi (/getxpextractor, /getxpjacuzzi).
     default: op
