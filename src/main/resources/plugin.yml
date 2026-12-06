@@ -11,9 +11,13 @@ permissions:
     description: Nadaje dostęp do wszystkich komend MkExp.
     default: true
     children:
+      mkexp.help: true
       mkexp.getxp: true
       mkexp.getxpmax: true
       mkexp.getxpinfo: true
+  mkexp.help:
+    description: Pozwala wyświetlić pomoc MkExp za pomocą /mkexp.
+    default: true
   mkexp.getxp:
     description: Pozwala zamienić XP na wybraną liczbę butelek za pomocą /getxp <bottles>.
     default: true

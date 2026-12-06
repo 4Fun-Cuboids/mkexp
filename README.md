@@ -8,6 +8,7 @@ PaperMC 26.3 plugin for converting player XP into Bottles o' Enchanting.
 
 | Command | Description | Permission | Default |
 | --- | --- | --- | --- |
+| `/mkexp` (`/getxphelp`) | Show interactive plugin help | `mkexp.help` | `true` |
 | `/getxp <bottles>` | Convert XP into `<bottles>` experience bottles | `mkexp.getxp` | `true` |
 | `/getxpmax` | Convert as much XP as fits in inventory | `mkexp.getxpmax` | `true` |
 | `/getxpinfo` | Show current XP and possible bottle count | `mkexp.getxpinfo` | `true` |

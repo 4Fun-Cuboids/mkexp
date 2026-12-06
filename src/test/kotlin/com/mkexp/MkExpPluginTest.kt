@@ -1,5 +1,11 @@
 package com.mkexp
 
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.minimessage.MiniMessage
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.bukkit.configuration.file.YamlConfiguration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -124,5 +130,47 @@ class MkExpPluginTest {
 
         assertEquals(a, e)
         assertEquals(4, setOf(a, b, c, d).size)
+    }
+
+    @Test
+    fun helpMessagesRenderMiniMessageAndInteractiveEvents() {
+        val stream = checkNotNull(javaClass.classLoader.getResourceAsStream("messages.yml"))
+        val yaml = stream.bufferedReader(Charsets.UTF_8).use { YamlConfiguration.loadConfiguration(it) }
+        val mm = MiniMessage.miniMessage()
+        val plain = PlainTextComponentSerializer.plainText()
+        val prefix = yaml.getString("prefix", "")!!
+
+        fun render(key: String, vararg pairs: Pair<String, String>): Component {
+            val resolvers = TagResolver.builder().resolver(Placeholder.parsed("prefix", prefix))
+            for ((k, v) in pairs) resolvers.resolver(Placeholder.unparsed(k, v))
+            return mm.deserialize(yaml.getString(key)!!, resolvers.build())
+        }
+
+        fun hasClickEvent(c: Component): Boolean =
+            c.clickEvent() != null || c.children().any(::hasClickEvent)
+
+        fun collectHovers(c: Component): List<String> {
+            val here = (c.hoverEvent()?.value() as? Component)?.let { listOf(plain.serialize(it)) } ?: emptyList()
+            return here + c.children().flatMap(::collectHovers)
+        }
+
+        val header = render("help-header", "version" to "1.0.0", "xp_per_bottle" to "11")
+        assertEquals("XP | MkExp v1.0.0 · 11 XP/butelkę", plain.serialize(header))
+
+        val getXp = render("help-getxp")
+        assertTrue(plain.serialize(getXp).contains("/getxp <ilość>"))
+        assertTrue(hasClickEvent(getXp))
+        assertTrue(collectHovers(getXp).isNotEmpty())
+
+        for (key in listOf("help-getxpmax", "help-getxpinfo", "help-extractor-cmd")) {
+            val rendered = render(key)
+            assertTrue(hasClickEvent(rendered), "$key should have click event")
+            assertTrue(collectHovers(rendered).isNotEmpty(), "$key should have hover event")
+        }
+
+        val tip = render("help-extractor-tip")
+        val tipHoverText = collectHovers(tip).joinToString("\n")
+        assertTrue(tipHoverText.contains("Stół rzemieślniczy:"))
+        assertTrue(tipHoverText.contains("Szlam"))
     }
 }

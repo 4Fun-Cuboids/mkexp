@@ -118,8 +118,18 @@ class MkExpPlugin : JavaPlugin() {
 
     private fun registerCommands(registrar: Commands) {
         registrar.register(
+            Commands.literal("mkexp")
+                .requires { it.sender.hasPermission("mkexp.help") }
+                .executes(::handleHelp)
+                .build(),
+            "Wyświetl pomoc pluginu MkExp",
+            listOf("getxphelp")
+        )
+
+        registrar.register(
             Commands.literal("getxp")
                 .requires { it.sender.hasPermission("mkexp.getxp") }
+                .executes(::handleHelp)
                 .then(
                     Commands.argument("bottles", IntegerArgumentType.integer(1))
                         .suggests(::suggestBottles)
@@ -371,6 +381,24 @@ class MkExpPlugin : JavaPlugin() {
             } else {
                 sendMessage(player, "info-inventory-full")
             }
+        }
+        return Command.SINGLE_SUCCESS
+    }
+
+    private fun handleHelp(context: CommandContext<CommandSourceStack>): Int {
+        val sender = context.source.sender
+        sendMessage(
+            sender,
+            "help-header",
+            "version" to pluginMeta.version,
+            "xp_per_bottle" to formatCostRange()
+        )
+        if (sender.hasPermission("mkexp.getxp")) sendMessage(sender, "help-getxp")
+        if (sender.hasPermission("mkexp.getxpmax")) sendMessage(sender, "help-getxpmax")
+        if (sender.hasPermission("mkexp.getxpinfo")) sendMessage(sender, "help-getxpinfo")
+        if (sender.hasPermission("mkexp.admin")) sendMessage(sender, "help-extractor-cmd")
+        if (sender.hasPermission("mkexp.getxp") || sender.hasPermission("mkexp.admin")) {
+            sendMessage(sender, "help-extractor-tip")
         }
         return Command.SINGLE_SUCCESS
     }
