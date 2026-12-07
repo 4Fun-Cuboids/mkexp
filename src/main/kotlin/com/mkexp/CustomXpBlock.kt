@@ -94,6 +94,12 @@ abstract class CustomXpBlock(
         plugin.server.scheduler.runTaskTimer(plugin, Runnable(::tickSneakingPlayers), TICK_INTERVAL, TICK_INTERVAL)
     }
 
+    fun reload() {
+        sessions.clear()
+        registerRecipes()
+        discoverForOnlinePlayers()
+    }
+
     private fun registerRecipes() {
         val result = createItem()
         val slimeChoice = RecipeChoice.MaterialChoice(Material.SLIME_BALL, Material.SLIME_BLOCK)

@@ -14,6 +14,7 @@ PaperMC 26.3 plugin for converting player XP into Bottles o' Enchanting.
 | `/getxp info` (`/getxpinfo`) | Show current XP and possible bottle count | `mkexp.getxpinfo` | `true` |
 | `/getxpextractor [player] [amount]` | Give an XP Extractor block | `mkexp.admin` | `op` |
 | `/getxpjacuzzi [player] [amount]` | Give an XP Jacuzzi block | `mkexp.admin` | `op` |
+| `/mkexp reload` (`/getxp reload`) | Reload `config.yml` and `messages.yml` | `mkexp.admin` | `op` |
 
 ## XP Extractor
 

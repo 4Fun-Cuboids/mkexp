@@ -63,6 +63,7 @@ class MkExpPlugin : JavaPlugin() {
 
     private fun loadSettings() {
         saveDefaultConfig()
+        reloadConfig()
 
         var min = config.getInt("xp-per-bottle.min", DEFAULT_XP_PER_BOTTLE)
         var max = config.getInt("xp-per-bottle.max", DEFAULT_XP_PER_BOTTLE)
@@ -128,8 +129,13 @@ class MkExpPlugin : JavaPlugin() {
     private fun registerCommands(registrar: Commands) {
         registrar.register(
             Commands.literal("mkexp")
-                .requires { it.sender.hasPermission("mkexp.help") }
+                .requires { it.sender.hasPermission("mkexp.help") || it.sender.hasPermission("mkexp.admin") }
                 .executes(::handleHelp)
+                .then(
+                    Commands.literal("reload")
+                        .requires { it.sender.hasPermission("mkexp.admin") }
+                        .executes(::handleReload)
+                )
                 .build(),
             "Wyświetl pomoc pluginu MkExp",
             listOf("getxphelp")
@@ -140,7 +146,8 @@ class MkExpPlugin : JavaPlugin() {
                 .requires {
                     val s = it.sender
                     s.hasPermission("mkexp.getxp") || s.hasPermission("mkexp.getxpmax") ||
-                        s.hasPermission("mkexp.getxpinfo") || s.hasPermission("mkexp.help")
+                        s.hasPermission("mkexp.getxpinfo") || s.hasPermission("mkexp.help") ||
+                        s.hasPermission("mkexp.admin")
                 }
                 .executes(::handleHelp)
                 .then(
@@ -157,6 +164,11 @@ class MkExpPlugin : JavaPlugin() {
                     Commands.literal("help")
                         .requires { it.sender.hasPermission("mkexp.help") }
                         .executes(::handleHelp)
+                )
+                .then(
+                    Commands.literal("reload")
+                        .requires { it.sender.hasPermission("mkexp.admin") }
+                        .executes(::handleReload)
                 )
                 .then(
                     Commands.argument("bottles", IntegerArgumentType.integer(1))
@@ -452,6 +464,15 @@ class MkExpPlugin : JavaPlugin() {
         return Command.SINGLE_SUCCESS
     }
 
+    private fun handleReload(context: CommandContext<CommandSourceStack>): Int {
+        loadSettings()
+        loadMessages()
+        extractorBlock.reload()
+        jacuzziBlock.reload()
+        sendMessage(context.source.sender, "reloaded", "xp_per_bottle" to formatCostRange())
+        return Command.SINGLE_SUCCESS
+    }
+
     private fun notifyConverted(player: Player, result: RollResult) {
         player.playSound(player.location, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.1f)
         sendMessage(
@@ -595,6 +616,7 @@ internal fun helpCommandKeys(hasPermission: (String) -> Boolean): List<String> =
     if (hasPermission("mkexp.admin")) {
         add("help-extractor-cmd")
         add("help-jacuzzi-cmd")
+        add("help-reload-cmd")
     }
     if (hasPermission("mkexp.getxp") || hasPermission("mkexp.admin")) {
         add("help-extractor-tip")

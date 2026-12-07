@@ -182,7 +182,7 @@ class MkExpPluginTest {
         assertTrue(hasClickEvent(getXp))
         assertTrue(collectHovers(getXp).isNotEmpty())
 
-        for (key in listOf("help-getxpmax", "help-getxpinfo", "help-extractor-cmd", "help-jacuzzi-cmd")) {
+        for (key in listOf("help-getxpmax", "help-getxpinfo", "help-extractor-cmd", "help-jacuzzi-cmd", "help-reload-cmd")) {
             val rendered = render(key)
             assertTrue(hasClickEvent(rendered), "$key should have click event")
             assertTrue(collectHovers(rendered).isNotEmpty(), "$key should have hover event")
@@ -199,6 +199,15 @@ class MkExpPluginTest {
         assertTrue(jacuzziPlain.contains("🔒"))
         assertTrue(jacuzziPlain.contains("/getxpjacuzzi"))
         assertTrue(collectHovers(jacuzziCmd).joinToString("\n").contains("mkexp.admin"))
+
+        val reloadCmd = render("help-reload-cmd")
+        val reloadPlain = plain.serialize(reloadCmd)
+        assertTrue(reloadPlain.contains("🔒"))
+        assertTrue(reloadPlain.contains("/mkexp reload"))
+        assertTrue(collectHovers(reloadCmd).joinToString("\n").contains("mkexp.admin"))
+
+        val reloaded = render("reloaded", "xp_per_bottle" to "7-11")
+        assertEquals("XP | Przeładowano konfigurację i wiadomości (7-11 XP/butelkę).", plain.serialize(reloaded))
 
         val tip = render("help-extractor-tip")
         val tipHoverText = collectHovers(tip).joinToString("\n")
@@ -248,6 +257,8 @@ class MkExpPluginTest {
         assertFalse(userYaml.getString("jacuzzi-name").isNullOrEmpty())
         assertFalse(userYaml.getString("help-jacuzzi-cmd").isNullOrEmpty())
         assertFalse(userYaml.getString("help-jacuzzi-tip").isNullOrEmpty())
+        assertFalse(userYaml.getString("reloaded").isNullOrEmpty())
+        assertFalse(userYaml.getString("help-reload-cmd").isNullOrEmpty())
     }
 
     @Test
@@ -260,12 +271,13 @@ class MkExpPluginTest {
         )
         assertFalse("help-extractor-cmd" in playerKeys)
         assertFalse("help-jacuzzi-cmd" in playerKeys)
+        assertFalse("help-reload-cmd" in playerKeys)
 
         val adminWithPlayerPerms = playerPerms + "mkexp.admin"
         assertEquals(
             listOf(
                 "help-getxp", "help-getxpmax", "help-getxpinfo",
-                "help-extractor-cmd", "help-jacuzzi-cmd",
+                "help-extractor-cmd", "help-jacuzzi-cmd", "help-reload-cmd",
                 "help-extractor-tip", "help-jacuzzi-tip"
             ),
             helpCommandKeys { it in adminWithPlayerPerms }
@@ -273,7 +285,7 @@ class MkExpPluginTest {
 
         val adminOnlyPerms = setOf("mkexp.admin")
         assertEquals(
-            listOf("help-extractor-cmd", "help-jacuzzi-cmd", "help-extractor-tip", "help-jacuzzi-tip"),
+            listOf("help-extractor-cmd", "help-jacuzzi-cmd", "help-reload-cmd", "help-extractor-tip", "help-jacuzzi-tip"),
             helpCommandKeys { it in adminOnlyPerms }
         )
 
